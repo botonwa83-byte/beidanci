@@ -20,12 +20,21 @@ import {speak} from '../utils/speech';
 
 type Nav = NativeStackNavigationProp<{WordDetail: {word: Word}}>;
 type SortKey = 'leverage' | 'name' | 'level';
+type CategoryFilter = 'all' | KingWord['category'];
 
 const SORTS: {key: SortKey; label: string}[] = [
   {key: 'leverage', label: '发散量'},
   {key: 'name', label: '字母序'},
   {key: 'level', label: '难度'},
 ];
+
+const CATEGORIES: {key: CategoryFilter; label: string}[] = [
+  {key: 'all', label: '全部'},
+  {key: 'root', label: '词根之王'},
+  {key: 'base', label: '基词之王'},
+];
+
+const PAGE_SIZE = 24;
 
 export const KingWordsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -38,19 +47,34 @@ export const KingWordsScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('leverage');
+  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<KingWord | null>(null);
 
-  const data = useMemo(() => {
-    const list = searchKingWords(query);
+  const filtered = useMemo(() => {
+    const base = searchKingWords(query).filter(
+      king => category === 'all' || king.category === category,
+    );
     if (sort === 'leverage') {
-      return list;
+      return base;
     }
-    return [...list].sort((a, b) =>
+    return [...base].sort((a, b) =>
       sort === 'name'
         ? a.core.localeCompare(b.core)
         : a.anchor.level - b.anchor.level,
     );
-  }, [query, sort]);
+  }, [query, sort, category]);
+
+  const visible = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount],
+  );
+  const hasMore = visibleCount < filtered.length;
+
+  const applyFilter = (updater: () => void) => {
+    updater();
+    setVisibleCount(PAGE_SIZE);
+  };
 
   const renderCard = ({item}: {item: KingWord}) => (
     <TouchableOpacity
@@ -60,7 +84,7 @@ export const KingWordsScreen: React.FC = () => {
       accessibilityLabel={`${item.core}，${item.meaning}，可发散 ${item.leverage} 词`}
       accessibilityRole="button">
       <View style={styles.cardHead}>
-        <View
+        <Text
           style={[
             styles.categoryTag,
             {
@@ -68,40 +92,162 @@ export const KingWordsScreen: React.FC = () => {
                 item.category === 'root'
                   ? colors.primaryLight
                   : colors.secondaryLight,
+              color:
+                item.category === 'root' ? colors.primary : colors.secondary,
             },
           ]}>
-          <Text
-            style={[
-              styles.categoryText,
-              {
-                color:
-                  item.category === 'root' ? colors.primary : colors.secondary,
-              },
-            ]}>
-            {item.category === 'root' ? '词根' : '基词'}
-          </Text>
-        </View>
-        <View style={styles.leverageTag}>
-          <Text style={styles.leverageTagText}>以一当{item.leverage}</Text>
-        </View>
+          {item.category === 'root' ? '词根' : '基词'}
+        </Text>
+        <Text style={styles.leverageTag}>×{item.leverage}</Text>
       </View>
       <Text style={styles.cardWord}>{item.core}</Text>
-      <Text style={styles.cardMeaning} numberOfLines={2}>
+      <Text style={styles.cardMeaning} numberOfLines={1}>
         {item.meaning}
       </Text>
       <Text style={styles.cardSample} numberOfLines={1}>
         {item.derivedWords
-          .slice(0, 4)
+          .slice(0, 3)
           .map(w => w.word)
           .join(' · ')}
       </Text>
     </TouchableOpacity>
   );
 
+  const ListHeader = (
+    <View style={styles.header}>
+      <Text style={styles.title}>王中王词汇</Text>
+      <Text style={styles.subtitle}>
+        学会 1 个核心词，看懂一串派生词 —— 以小搏大
+      </Text>
+
+      <View style={styles.statsCard}>
+        <View style={styles.stat}>
+          <Text style={[styles.statNum, {color: colors.primary}]}>
+            {kingStats.totalKings}
+          </Text>
+          <Text style={styles.statLabel}>王中王词</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.stat}>
+          <Text style={[styles.statNum, {color: colors.secondary}]}>
+            {kingStats.totalDerived}
+          </Text>
+          <Text style={styles.statLabel}>可发散词</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.stat}>
+          <Text style={[styles.statNum, styles.statNumWarm]}>
+            ×{kingStats.avgLeverage}
+          </Text>
+          <Text style={styles.statLabel}>平均杠杆</Text>
+        </View>
+      </View>
+
+      <View style={styles.searchRow}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="搜核心词或派生词..."
+          placeholderTextColor={colors.textTertiary}
+          value={query}
+          onChangeText={text => applyFilter(() => setQuery(text))}
+          autoCorrect={false}
+          autoCapitalize="none"
+          accessibilityLabel="搜索王中王词汇"
+          accessibilityHint="可搜核心词、中文释义或它发散出的词"
+        />
+        {query.length > 0 && (
+          <TouchableOpacity
+            style={styles.clearButton}
+            onPress={() => applyFilter(() => setQuery(''))}
+            accessibilityLabel="清除搜索"
+            accessibilityRole="button">
+            <Text style={styles.clearText}>{'\u2715'}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <View style={styles.filterRow}>
+        {CATEGORIES.map(cat => (
+          <TouchableOpacity
+            key={cat.key}
+            style={[
+              styles.filterChip,
+              category === cat.key && styles.filterChipActive,
+            ]}
+            onPress={() => applyFilter(() => setCategory(cat.key))}
+            accessibilityRole="tab"
+            accessibilityState={{selected: category === cat.key}}>
+            <Text
+              style={[
+                styles.filterText,
+                category === cat.key && styles.filterTextActive,
+              ]}>
+              {cat.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.sortRow}>
+        <Text style={styles.sortLabel}>排序</Text>
+        {SORTS.map(s => (
+          <TouchableOpacity
+            key={s.key}
+            style={[styles.sortChip, sort === s.key && styles.sortChipActive]}
+            onPress={() => applyFilter(() => setSort(s.key))}
+            accessibilityRole="tab"
+            accessibilityState={{selected: sort === s.key}}>
+            <Text
+              style={[
+                styles.sortText,
+                sort === s.key && styles.sortTextActive,
+              ]}>
+              {s.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <Text style={styles.resultCount}>
+        共 {filtered.length} 个 · 已显示 {visible.length} 个
+      </Text>
+    </View>
+  );
+
+  const ListFooter = hasMore ? (
+    <TouchableOpacity
+      style={styles.loadMore}
+      onPress={() => setVisibleCount(c => c + PAGE_SIZE)}
+      accessibilityLabel="加载更多王中王词汇"
+      accessibilityRole="button">
+      <Text style={styles.loadMoreText}>
+        加载更多（还有 {filtered.length - visible.length} 个）↓
+      </Text>
+    </TouchableOpacity>
+  ) : filtered.length > PAGE_SIZE ? (
+    <Text style={styles.endText}>
+      已经到底了 · 共 {filtered.length} 个王中王
+    </Text>
+  ) : null;
+
   return (
     <View style={styles.container}>
+      {/* 固定返回栏：Stack 全局 headerShown=false，必须自己做 */}
+      <View style={[styles.topBar, {paddingTop: insets.top + 8}]}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.goBack()}
+          activeOpacity={0.7}
+          accessibilityLabel="返回"
+          accessibilityRole="button">
+          <Text style={styles.backText}>‹ 返回</Text>
+        </TouchableOpacity>
+        <Text style={styles.topBarTitle}>王中王</Text>
+        <View style={styles.backBtn} />
+      </View>
+
       <FlatList
-        data={data}
+        data={visible}
         key={responsive.columns}
         numColumns={responsive.columns}
         renderItem={renderCard}
@@ -111,85 +257,10 @@ export const KingWordsScreen: React.FC = () => {
         }
         contentContainerStyle={[
           styles.listContent,
-          {paddingTop: insets.top + 16, paddingBottom: insets.bottom + 120},
+          {paddingBottom: insets.bottom + 40},
         ]}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.title}>王中王词汇</Text>
-            <Text style={styles.subtitle}>
-              学会 1 个核心词，看懂一串派生词 —— 以小搏大
-            </Text>
-
-            <View style={styles.statsCard}>
-              <View style={styles.stat}>
-                <Text style={[styles.statNum, {color: colors.primary}]}>
-                  {kingStats.totalKings}
-                </Text>
-                <Text style={styles.statLabel}>王中王词</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.stat}>
-                <Text style={[styles.statNum, {color: colors.secondary}]}>
-                  {kingStats.totalDerived}
-                </Text>
-                <Text style={styles.statLabel}>可发散词</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <View style={styles.stat}>
-                <Text style={[styles.statNum, styles.statNumWarm]}>
-                  ×{kingStats.avgLeverage}
-                </Text>
-                <Text style={styles.statLabel}>平均杠杆</Text>
-              </View>
-            </View>
-
-            <View style={styles.searchRow}>
-              <TextInput
-                style={styles.searchInput}
-                placeholder="搜核心词或派生词..."
-                placeholderTextColor={colors.textTertiary}
-                value={query}
-                onChangeText={setQuery}
-                autoCorrect={false}
-                autoCapitalize="none"
-                accessibilityLabel="搜索王中王词汇"
-                accessibilityHint="可搜核心词、中文释义或它发散出的词"
-              />
-              {query.length > 0 && (
-                <TouchableOpacity
-                  style={styles.clearButton}
-                  onPress={() => setQuery('')}
-                  accessibilityLabel="清除搜索"
-                  accessibilityRole="button">
-                  <Text style={styles.clearText}>{'\u2715'}</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-
-            <View style={styles.sortRow}>
-              {SORTS.map(s => (
-                <TouchableOpacity
-                  key={s.key}
-                  style={[
-                    styles.sortChip,
-                    sort === s.key && styles.sortChipActive,
-                  ]}
-                  onPress={() => setSort(s.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{selected: sort === s.key}}>
-                  <Text
-                    style={[
-                      styles.sortText,
-                      sort === s.key && styles.sortTextActive,
-                    ]}>
-                    {s.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-              <Text style={styles.resultCount}>{data.length} 个</Text>
-            </View>
-          </View>
-        }
+        ListHeaderComponent={ListHeader}
+        ListFooterComponent={ListFooter}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyText}>没有匹配的王中王词</Text>
@@ -213,6 +284,14 @@ export const KingWordsScreen: React.FC = () => {
             />
             <View style={styles.modalSheet}>
               <View style={styles.modalHandle} />
+              <View style={styles.modalTopBar}>
+                <TouchableOpacity
+                  onPress={() => setSelected(null)}
+                  accessibilityLabel="收起详情"
+                  accessibilityRole="button">
+                  <Text style={styles.modalClose}>✕ 收起</Text>
+                </TouchableOpacity>
+              </View>
               <ScrollView
                 contentContainerStyle={[
                   styles.modalContent,
@@ -281,12 +360,6 @@ export const KingWordsScreen: React.FC = () => {
                   </TouchableOpacity>
                 ))}
               </ScrollView>
-              <TouchableOpacity
-                style={styles.closeBtn}
-                onPress={() => setSelected(null)}
-                accessibilityRole="button">
-                <Text style={styles.closeBtnText}>收起</Text>
-              </TouchableOpacity>
             </View>
           </View>
         )}
@@ -298,84 +371,106 @@ export const KingWordsScreen: React.FC = () => {
 const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
   StyleSheet.create({
     container: {flex: 1, backgroundColor: colors.background},
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+      backgroundColor: colors.surface,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.divider,
+    },
+    backBtn: {minWidth: 60},
+    backText: {fontSize: 15, color: colors.primary, fontWeight: '600'},
+    topBarTitle: {fontSize: 17, fontWeight: '700', color: colors.textPrimary},
     listContent: {
       width: '100%',
       maxWidth: contentMaxWidth,
       alignSelf: 'center',
       paddingHorizontal: 20,
+      paddingTop: 16,
     },
-    header: {marginBottom: 18},
+    header: {marginBottom: 14},
     title: {
-      fontSize: 30,
+      fontSize: 26,
       fontWeight: '800',
       color: colors.textPrimary,
-      marginBottom: 4,
+      marginBottom: 2,
     },
     subtitle: {
       fontSize: 12,
       color: colors.textSecondary,
-      marginBottom: 16,
+      marginBottom: 12,
     },
     statsCard: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
       borderRadius: theme.borderRadius.lg,
-      paddingVertical: 18,
-      marginBottom: 16,
+      paddingVertical: 14,
+      marginBottom: 12,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       ...theme.shadow.sm,
     },
     stat: {flex: 1, alignItems: 'center'},
-    statDivider: {
-      width: 1,
-      height: 32,
-      backgroundColor: colors.divider,
-    },
-    statNum: {fontSize: 24, fontWeight: '800', marginBottom: 2},
+    statDivider: {width: 1, height: 28, backgroundColor: colors.divider},
+    statNum: {fontSize: 21, fontWeight: '800', marginBottom: 2},
     statNumWarm: {color: '#F59E0B'},
     statLabel: {fontSize: 11, color: colors.textTertiary},
-    searchRow: {position: 'relative', marginBottom: 12},
+    searchRow: {position: 'relative', marginBottom: 10},
     searchInput: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingVertical: 13,
-      paddingHorizontal: 16,
+      borderRadius: 12,
+      paddingVertical: 11,
+      paddingHorizontal: 14,
       paddingRight: 40,
-      fontSize: 15,
+      fontSize: 14,
       color: colors.textPrimary,
       borderWidth: 1,
       borderColor: colors.divider,
       ...theme.shadow.sm,
     },
-    clearButton: {position: 'absolute', right: 14, top: 13},
-    clearText: {fontSize: 15, color: colors.textTertiary},
-    sortRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
-    sortChip: {
+    clearButton: {position: 'absolute', right: 12, top: 11},
+    clearText: {fontSize: 14, color: colors.textTertiary},
+    filterRow: {flexDirection: 'row', gap: 8, marginBottom: 10},
+    filterChip: {
       paddingHorizontal: 14,
-      paddingVertical: 7,
+      paddingVertical: 8,
       borderRadius: theme.borderRadius.pill,
       backgroundColor: colors.surfaceLight,
     },
-    sortChipActive: {
+    filterChipActive: {
       backgroundColor: colors.primary,
       ...theme.shadow.colored(colors.primary),
     },
-    sortText: {fontSize: 12, color: colors.textSecondary, fontWeight: '600'},
-    sortTextActive: {color: '#FFFFFF'},
-    resultCount: {
-      marginLeft: 'auto',
-      fontSize: 11,
-      color: colors.textTertiary,
+    filterText: {fontSize: 12, color: colors.textSecondary, fontWeight: '600'},
+    filterTextActive: {color: '#FFFFFF'},
+    sortRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 10,
     },
-    columnWrapper: {gap: 12},
+    sortLabel: {fontSize: 11, color: colors.textTertiary, marginRight: 2},
+    sortChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: theme.borderRadius.pill,
+      backgroundColor: colors.surfaceLight,
+    },
+    sortChipActive: {backgroundColor: colors.secondaryLight},
+    sortText: {fontSize: 12, color: colors.textSecondary, fontWeight: '600'},
+    sortTextActive: {color: colors.secondary},
+    resultCount: {fontSize: 11, color: colors.textTertiary},
+    columnWrapper: {gap: 10},
     card: {
       flex: 1,
       backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.lg,
-      padding: 16,
-      marginBottom: 12,
+      borderRadius: theme.borderRadius.md,
+      padding: 12,
+      marginBottom: 10,
       borderWidth: 1,
       borderColor: colors.cardBorder,
       ...theme.shadow.sm,
@@ -384,34 +479,44 @@ const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: 10,
+      marginBottom: 6,
     },
     categoryTag: {
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 8,
+      fontSize: 10,
+      fontWeight: '700',
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 6,
     },
-    categoryText: {fontSize: 10, fontWeight: '700'},
     leverageTag: {
-      backgroundColor: '#F59E0B18',
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: '800',
+      color: '#F59E0B',
     },
-    leverageTagText: {fontSize: 10, fontWeight: '700', color: '#F59E0B'},
     cardWord: {
-      fontSize: 24,
+      fontSize: 21,
       fontWeight: '800',
       color: colors.textPrimary,
-      marginBottom: 4,
+      marginBottom: 2,
     },
-    cardMeaning: {
-      fontSize: 13,
-      color: colors.textSecondary,
-      marginBottom: 10,
-      minHeight: 36,
-    },
+    cardMeaning: {fontSize: 13, color: colors.textSecondary, marginBottom: 6},
     cardSample: {fontSize: 11, color: colors.textTertiary},
+    loadMore: {
+      backgroundColor: colors.surface,
+      borderRadius: theme.borderRadius.md,
+      paddingVertical: 14,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.primary + '40',
+      marginBottom: 20,
+    },
+    loadMoreText: {fontSize: 14, color: colors.primary, fontWeight: '700'},
+    endText: {
+      fontSize: 12,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      paddingVertical: 20,
+    },
     empty: {paddingVertical: 60, alignItems: 'center'},
     emptyText: {fontSize: 14, color: colors.textTertiary},
 
@@ -432,9 +537,11 @@ const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
       borderRadius: 2,
       backgroundColor: colors.divider,
       alignSelf: 'center',
-      marginTop: 10,
+      marginTop: 8,
     },
-    modalContent: {paddingHorizontal: 20, paddingTop: 16},
+    modalTopBar: {paddingHorizontal: 16, paddingVertical: 8},
+    modalClose: {fontSize: 14, color: colors.primary, fontWeight: '600'},
+    modalContent: {paddingHorizontal: 20, paddingTop: 8},
     modalHead: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -512,28 +619,12 @@ const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
       ...theme.shadow.sm,
     },
     derivedLeft: {flex: 1, marginRight: 12},
-    derivedWord: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: colors.textPrimary,
-    },
+    derivedWord: {fontSize: 16, fontWeight: '600', color: colors.textPrimary},
     derivedPos: {fontSize: 10, color: colors.textTertiary, marginTop: 2},
     derivedMeaning: {
       fontSize: 13,
       color: colors.textSecondary,
       maxWidth: '50%',
       textAlign: 'right',
-    },
-    closeBtn: {
-      paddingVertical: 16,
-      alignItems: 'center',
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
-      backgroundColor: colors.surface,
-    },
-    closeBtnText: {
-      fontSize: 15,
-      color: colors.primary,
-      fontWeight: '700',
     },
   });
