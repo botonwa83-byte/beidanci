@@ -163,7 +163,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({onFinish}) => {
 
         {/* 底部版权 */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>WordPulse v2.0.0</Text>
+          <Text style={styles.footerText}>WordPulse v2.1.0</Text>
           <Text style={styles.footerCopy}>
             {'(c)'} 2024-2026 King Top. All rights reserved.
           </Text>
