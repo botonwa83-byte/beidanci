@@ -14,6 +14,7 @@
 		781E136771AB9BCC95BDDBD4 /* libPods-WordPulse-beidanciTests.a in Frameworks */ = {isa = PBXBuildFile; fileRef = CE6C568975A41435E7786076 /* libPods-WordPulse-beidanciTests.a */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		AA0001000000000000000002 /* SpeechModule.m in Sources */ = {isa = PBXBuildFile; fileRef = AA0001000000000000000001 /* SpeechModule.m */; };
+		B38A802095B38C7B3BC1E0BF /* SceneDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 2305424498DC6B23FEB9CA71 /* SceneDelegate.mm */; };
 		BB0001000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BB0001000000000000000002 /* PrivacyInfo.xcprivacy */; };
 		DC23A7C627E93FD76C39B04B /* libPods-WordPulse.a in Frameworks */ = {isa = PBXBuildFile; fileRef = E6856E98C7D663669391F5DE /* libPods-WordPulse.a */; };
 /* End PBXBuildFile section */
@@ -38,6 +39,7 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = beidanci/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = beidanci/Info.plist; sourceTree = "<group>"; };
 		13B07FB71A68108700A75B9A /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = main.m; path = beidanci/main.m; sourceTree = "<group>"; };
+		2305424498DC6B23FEB9CA71 /* SceneDelegate.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = SceneDelegate.mm; path = beidanci/SceneDelegate.mm; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-beidanci.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-beidanci.debug.xcconfig"; path = "Target Support Files/Pods-beidanci/Pods-beidanci.debug.xcconfig"; sourceTree = "<group>"; };
 		439C1072C22B651866F0DC6E /* Pods-WordPulse-beidanciTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WordPulse-beidanciTests.release.xcconfig"; path = "Target Support Files/Pods-WordPulse-beidanciTests/Pods-WordPulse-beidanciTests.release.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-beidanci.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-beidanci.release.xcconfig"; path = "Target Support Files/Pods-beidanci/Pods-beidanci.release.xcconfig"; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				2305424498DC6B23FEB9CA71 /* SceneDelegate.mm */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -277,7 +280,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\nWITH_ENVIRONMENT=\"../node_modules/react-native/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"../node_modules/react-native/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\n";
+			shellScript = "export FORCE_BUNDLING=1\nset -e\n\nWITH_ENVIRONMENT=\"../node_modules/react-native/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"../node_modules/react-native/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\n";
 		};
 		A55EABD7B0C7F3A422A6CC61 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -331,9 +334,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WordPulse/Pods-WordPulse-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WordPulse/Pods-WordPulse-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -348,9 +355,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WordPulse-beidanciTests/Pods-WordPulse-beidanciTests-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WordPulse-beidanciTests/Pods-WordPulse-beidanciTests-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -394,6 +405,7 @@
 				13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */,
 				AA0001000000000000000002 /* SpeechModule.m in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,
+				B38A802095B38C7B3BC1E0BF /* SceneDelegate.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
