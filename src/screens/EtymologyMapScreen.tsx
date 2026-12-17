@@ -10,6 +10,7 @@ import {
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {theme, useAppTheme, ThemeColors} from '../theme';
+import {useResponsive} from '../utils/responsive';
 import {loadProgress} from '../data/learningLogic';
 import {
   computeEtymologyMap,
@@ -24,6 +25,7 @@ import {
 export const EtymologyMapScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
+  const responsive = useResponsive();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<any>();
   const [stats, setStats] = useState<EtymologyMapStats | null>(null);
@@ -60,7 +62,7 @@ export const EtymologyMapScreen: React.FC = () => {
       contentContainerStyle={{
         paddingTop: insets.top + 12,
         paddingBottom: 60,
-        maxWidth: theme.layout.maxContentWidth,
+        maxWidth: responsive.contentMaxWidth,
         width: '100%',
         alignSelf: 'center',
       }}>

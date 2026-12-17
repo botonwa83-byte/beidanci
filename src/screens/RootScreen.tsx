@@ -20,10 +20,12 @@ import {
 } from '../data/wordDatabase';
 import {theme, useAppTheme, ThemeColors} from '../theme';
 import {Word} from '../data/types';
+import {useResponsive} from '../utils/responsive';
 
 type RootStackParamList = {
   Tab: undefined;
   WordDetail: {word: Word};
+  KingWords: undefined;
 };
 
 type TabType = 'root' | 'prefix' | 'suffix' | 'search';
@@ -31,6 +33,7 @@ type TabType = 'root' | 'prefix' | 'suffix' | 'search';
 export const RootScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
+  const responsive = useResponsive();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -118,10 +121,22 @@ export const RootScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.header, {paddingTop: insets.top + 12}]}>
-        <Text style={styles.title}>词根探索</Text>
-        <Text style={styles.subtitle}>
-          {coreRoots.length}词根 {prefixes.length}前缀 {suffixes.length}后缀
-        </Text>
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.title}>词根探索</Text>
+            <Text style={styles.subtitle}>
+              {coreRoots.length}词根 {prefixes.length}前缀 {suffixes.length}后缀
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.kingEntry}
+            onPress={() => navigation.navigate('KingWords')}
+            activeOpacity={0.7}
+            accessibilityLabel="进入王中王词汇板块"
+            accessibilityRole="button">
+            <Text style={styles.kingEntryText}>👑 王中王</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Main tabs */}
@@ -385,7 +400,14 @@ export const RootScreen: React.FC = () => {
         </Text>
         <ScrollView
           style={styles.wordList}
-          contentContainerStyle={styles.wordListContent}>
+          contentContainerStyle={[
+            styles.wordListContent,
+            {
+              maxWidth: responsive.contentMaxWidth,
+              width: '100%',
+              alignSelf: 'center',
+            },
+          ]}>
           {activeTab === 'root' && rootMatchedWords.map(renderWordItem)}
           {activeTab === 'prefix' && prefixMatchedWords.map(renderWordItem)}
           {activeTab === 'suffix' && suffixMatchedWords.map(renderWordItem)}
@@ -406,6 +428,20 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 20,
       paddingBottom: 14,
     },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    kingEntry: {
+      backgroundColor: '#F59E0B18',
+      borderColor: '#F59E0B60',
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 12,
+    },
+    kingEntryText: {fontSize: 13, fontWeight: '700', color: '#F59E0B'},
     title: {
       fontSize: 30,
       fontWeight: '800',

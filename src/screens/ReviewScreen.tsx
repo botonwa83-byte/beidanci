@@ -10,7 +10,7 @@ import {
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {theme, useAppTheme, ThemeColors} from '../theme';
+import {useAppTheme, ThemeColors} from '../theme';
 import {Word, UserProgress, Question} from '../data/types';
 import {
   loadProgress,
@@ -21,6 +21,7 @@ import {
   generateReviewQuestions,
 } from '../data/learningLogic';
 import {allWords} from '../data/wordDatabase';
+import {useResponsive} from '../utils/responsive';
 
 type Nav = NativeStackNavigationProp<{
   Tab: undefined;
@@ -32,7 +33,11 @@ export const ReviewScreen: React.FC = () => {
   const nav = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const responsive = useResponsive();
+  const styles = useMemo(
+    () => createStyles(colors, responsive.contentMaxWidth),
+    [colors, responsive.contentMaxWidth],
+  );
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [reviewWords, setReviewWords] = useState<Word[]>([]);
   const [learnedWords, setLearnedWords] = useState<Word[]>([]);
@@ -428,7 +433,7 @@ export const ReviewScreen: React.FC = () => {
       contentContainerStyle={{
         paddingTop: insets.top + 16,
         paddingBottom: 120,
-        maxWidth: theme.layout.maxContentWidth,
+        maxWidth: responsive.contentMaxWidth,
         width: '100%',
         alignSelf: 'center',
       }}>
@@ -558,7 +563,7 @@ export const ReviewScreen: React.FC = () => {
   );
 };
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
   StyleSheet.create({
     container: {flex: 1, backgroundColor: colors.background},
     header: {paddingHorizontal: 20, marginBottom: 20},
@@ -745,7 +750,7 @@ const createStyles = (colors: ThemeColors) =>
     quizContent: {
       paddingHorizontal: 20,
       paddingBottom: 20,
-      maxWidth: theme.layout.maxContentWidth,
+      maxWidth: contentMaxWidth,
       width: '100%',
       alignSelf: 'center',
     },
@@ -841,7 +846,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       paddingHorizontal: 20,
       paddingBottom: 60,
-      maxWidth: theme.layout.maxContentWidth,
+      maxWidth: contentMaxWidth,
       width: '100%',
       alignSelf: 'center',
     },

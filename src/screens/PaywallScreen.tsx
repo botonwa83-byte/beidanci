@@ -11,6 +11,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import {theme, useAppTheme, ThemeColors} from '../theme';
 import {useEntitlement} from '../data/useEntitlement';
+import {useResponsive} from '../utils/responsive';
 
 /**
  * 付费墙。买断模式：一次 ¥12，永久解锁完整版。
@@ -29,6 +30,7 @@ const BENEFITS: {icon: string; title: string; desc: string}[] = [
 export const PaywallScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
+  const responsive = useResponsive();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<any>();
   const route = useRoute<PaywallRoute>();
@@ -56,7 +58,7 @@ export const PaywallScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={{
           paddingBottom: insets.bottom + 32,
-          maxWidth: theme.layout.maxContentWidth,
+          maxWidth: responsive.contentMaxWidth,
           width: '100%',
           alignSelf: 'center',
         }}

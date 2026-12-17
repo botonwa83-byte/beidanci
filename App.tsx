@@ -4,7 +4,7 @@ import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {SafeAreaProvider, useSafeAreaInsets} from 'react-native-safe-area-context';
-import {theme, useAppTheme, ThemeProvider} from './src/theme';
+import {useAppTheme, ThemeProvider} from './src/theme';
 import {LearnScreen} from './src/screens/LearnScreen';
 import {RootScreen} from './src/screens/RootScreen';
 import {GrammarScreen} from './src/screens/GrammarScreen';
@@ -17,11 +17,13 @@ import {SplashScreen} from './src/screens/SplashScreen';
 import {PaywallScreen} from './src/screens/PaywallScreen';
 import {LazyModeScreen} from './src/screens/LazyModeScreen';
 import {EtymologyMapScreen} from './src/screens/EtymologyMapScreen';
+import {KingWordsScreen} from './src/screens/KingWordsScreen';
 import {TabBarIcon} from './src/components/TabBarIcon';
 import {loadAuth, clearAuth, AuthUser} from './src/data/authService';
 import {migrateAuthToKeychain} from './src/data/secureStorage';
 import {setLogoutListener} from './src/data/authState';
 import {EntitlementProvider} from './src/data/useEntitlement';
+import {useResponsive} from './src/utils/responsive';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -29,6 +31,9 @@ const Stack = createNativeStackNavigator();
 const TabNavigator: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
+  const responsive = useResponsive();
+  const bottomPad = insets.bottom > 0 ? insets.bottom : 8;
+
   return (
   <Tab.Navigator
     screenOptions={{
@@ -36,9 +41,10 @@ const TabNavigator: React.FC = () => {
         backgroundColor: colors.surface,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: colors.divider,
-        paddingBottom: insets.bottom > 0 ? insets.bottom : 8,
-        paddingTop: 8,
-        height: 56 + (insets.bottom > 0 ? insets.bottom : 8),
+        paddingBottom: bottomPad,
+        paddingTop: responsive.isExpanded ? 10 : 8,
+        paddingHorizontal: responsive.isExpanded ? 12 : 0,
+        height: (responsive.isExpanded ? 64 : 56) + bottomPad,
         shadowColor: '#1A2332',
         shadowOffset: {width: 0, height: -4},
         shadowOpacity: 0.04,
@@ -194,6 +200,7 @@ const AppContent: React.FC = () => {
         <Stack.Screen name="WordDetail" component={WordDetailScreen as any} />
         <Stack.Screen name="Lazy" component={LazyModeScreen} />
         <Stack.Screen name="EtymologyMap" component={EtymologyMapScreen} />
+        <Stack.Screen name="KingWords" component={KingWordsScreen} />
         <Stack.Screen
           name="Paywall"
           component={PaywallScreen}

@@ -30,10 +30,12 @@ import {
 } from '../data/authService';
 import {triggerLogout} from '../data/authState';
 import {PrivacyScreen} from './PrivacyScreen';
+import {useResponsive} from '../utils/responsive';
 
 export const ProfileScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
+  const responsive = useResponsive();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation<any>();
   const {isPremium} = useEntitlement();
@@ -136,7 +138,7 @@ export const ProfileScreen: React.FC = () => {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={{paddingTop: insets.top + 16, paddingBottom: 120, maxWidth: theme.layout.maxContentWidth, width: '100%', alignSelf: 'center'}}>
+      contentContainerStyle={{paddingTop: insets.top + 16, paddingBottom: 120, maxWidth: responsive.contentMaxWidth, width: '100%', alignSelf: 'center'}}>
       <Text style={styles.title}>我的</Text>
 
       {/* User info */}

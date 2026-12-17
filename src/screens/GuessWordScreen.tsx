@@ -33,11 +33,16 @@ import {useEntitlement} from '../data/useEntitlement';
 import {getDailyTrivia, buildTriviaShareMessage} from '../data/dailyTrivia';
 import {speak} from '../utils/speech';
 import {theme, useAppTheme, ThemeColors} from '../theme';
+import {useResponsive} from '../utils/responsive';
 
 export const GuessWordScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const responsive = useResponsive();
+  const styles = useMemo(
+    () => createStyles(colors, responsive.contentMaxWidth),
+    [colors, responsive.contentMaxWidth],
+  );
   const navigation = useNavigation<any>();
   const {isPremium} = useEntitlement();
 
@@ -47,7 +52,9 @@ export const GuessWordScreen: React.FC = () => {
   const [deck] = useState(() => shuffleGuessWords());
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const [openSegs, setOpenSegs] = useState<Set<number>>(new Set());
+  const [openSegs, setOpenSegs] = useState<Set<number>>(
+    () => new Set(),
+  );
 
   // 会话内
   const [combo, setCombo] = useState(0);
@@ -532,7 +539,7 @@ export const GuessWordScreen: React.FC = () => {
   );
 };
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
   StyleSheet.create({
     container: {flex: 1, backgroundColor: colors.background},
     center: {alignItems: 'center', justifyContent: 'center'},
@@ -579,7 +586,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingTop: 4,
       alignItems: 'center',
     },
-    contentWrap: {width: '100%', maxWidth: theme.layout.maxContentWidth},
+    contentWrap: {width: '100%', maxWidth: contentMaxWidth},
     statsRow: {
       flexDirection: 'row',
       gap: 8,

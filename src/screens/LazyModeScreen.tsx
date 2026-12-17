@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {theme, useAppTheme, ThemeColors} from '../theme';
+import {useAppTheme, ThemeColors} from '../theme';
 import {UserProgress} from '../data/types';
 import {loadProgress, saveProgress} from '../data/learningLogic';
 import {
@@ -28,6 +28,7 @@ import {
 import {getFullMeaning, getWordOrigin} from '../data/wordDatabase';
 import {getWordLanguage, LANG_META} from '../data/etymologyMap';
 import {speak} from '../utils/speech';
+import {useResponsive} from '../utils/responsive';
 
 const TICK_MS = 250;
 
@@ -40,7 +41,11 @@ const fmtMinutes = (ms: number): string => {
 export const LazyModeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const responsive = useResponsive();
+  const styles = useMemo(
+    () => createStyles(colors, responsive.contentMaxWidth),
+    [colors, responsive.contentMaxWidth],
+  );
   const navigation = useNavigation<any>();
 
   const [progress, setProgress] = useState<UserProgress | null>(null);
@@ -420,7 +425,7 @@ export const LazyModeScreen: React.FC = () => {
   );
 };
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
   StyleSheet.create({
     container: {flex: 1, backgroundColor: colors.background},
     center: {alignItems: 'center', justifyContent: 'center', padding: 32},
@@ -449,7 +454,7 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 28,
-      maxWidth: theme.layout.maxContentWidth,
+      maxWidth: contentMaxWidth,
       alignSelf: 'center',
       width: '100%',
     },

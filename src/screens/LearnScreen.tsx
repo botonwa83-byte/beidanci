@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {theme, useAppTheme, ThemeColors} from '../theme';
+import {useAppTheme, ThemeColors} from '../theme';
 import {useEntitlement} from '../data/useEntitlement';
 import {UserProgress, SessionStep, DailyMission, Word} from '../data/types';
 import {
@@ -45,6 +45,8 @@ import {
 import {getFamilyWords} from '../data/wordFamilies';
 import {getWordLanguage, LANG_META} from '../data/etymologyMap';
 import {speak} from '../utils/speech';
+import {useResponsive} from '../utils/responsive';
+import {kingStats} from '../data/kingWords';
 
 type AppMode = 'dashboard' | 'setup' | 'session' | 'harvest';
 
@@ -54,7 +56,11 @@ const FREE_WORD_LIMIT = levels[0].targetWords;
 export const LearnScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const {colors} = useAppTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const responsive = useResponsive();
+  const styles = useMemo(
+    () => createStyles(colors, responsive.contentMaxWidth),
+    [colors, responsive.contentMaxWidth],
+  );
   const navigation = useNavigation<any>();
   const {isPremium} = useEntitlement();
   const [progress, setProgress] = useState<UserProgress | null>(null);
@@ -1204,7 +1210,7 @@ export const LearnScreen: React.FC = () => {
       contentContainerStyle={{
         paddingTop: insets.top + 16,
         paddingBottom: 120,
-        maxWidth: theme.layout.maxContentWidth,
+        maxWidth: responsive.contentMaxWidth,
         width: '100%',
         alignSelf: 'center',
       }}>
@@ -1285,6 +1291,26 @@ export const LearnScreen: React.FC = () => {
           )}
         </View>
       )}
+
+      {/* 王中王词汇：以小搏大 */}
+      <TouchableOpacity
+        style={styles.kingCard}
+        onPress={() => navigation.navigate('KingWords')}
+        activeOpacity={0.7}
+        accessibilityLabel={`王中王词汇，${kingStats.totalKings}个核心词，可发散${kingStats.totalDerived}词`}
+        accessibilityRole="button">
+        <View style={styles.kingHead}>
+          <Text style={styles.kingTitle}>👑 王中王词汇 · 以小搏大</Text>
+          <Text style={styles.kingArrow}>›</Text>
+        </View>
+        <Text style={styles.kingMain}>
+          只记 <Text style={styles.kingNum}>{kingStats.totalKings}</Text> 个核心词，看懂{' '}
+          <Text style={styles.kingNum}>{kingStats.totalDerived}</Text> 个派生词
+        </Text>
+        <Text style={styles.kingSub}>
+          每个词都标了发散量，平均一个带出 {kingStats.avgLeverage} 词 —— 花小力气，撑大词汇量
+        </Text>
+      </TouchableOpacity>
 
       {/* Today's Mission */}
       {mission && stats && (
@@ -1503,7 +1529,7 @@ const SessionHeader: React.FC<{
 
 // ==================== Styles ====================
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, contentMaxWidth: number) =>
   StyleSheet.create({
     container: {flex: 1, backgroundColor: colors.background},
 
@@ -1512,7 +1538,7 @@ const createStyles = (colors: ThemeColors) =>
       flex: 1,
       paddingHorizontal: 24,
       justifyContent: 'center',
-      maxWidth: theme.layout.maxContentWidth,
+      maxWidth: contentMaxWidth,
       width: '100%',
       alignSelf: 'center',
     },
@@ -1692,6 +1718,36 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: 8,
       fontStyle: 'italic',
     },
+
+    kingCard: {
+      marginHorizontal: 20,
+      backgroundColor: colors.surface,
+      borderRadius: 20,
+      padding: 18,
+      marginBottom: 16,
+      borderWidth: 1.5,
+      borderColor: '#F59E0B50',
+      shadowColor: '#F59E0B',
+      shadowOffset: {width: 0, height: 4},
+      shadowOpacity: 0.15,
+      shadowRadius: 12,
+      elevation: 3,
+    },
+    kingTitle: {fontSize: 16, fontWeight: 'bold', color: '#F59E0B'},
+    kingSub: {fontSize: 12, color: colors.textSecondary, marginTop: 6},
+    kingMain: {
+      fontSize: 17,
+      color: colors.textPrimary,
+      marginTop: 10,
+      fontWeight: '600',
+    },
+    kingNum: {fontSize: 22, fontWeight: 'bold', color: '#F59E0B'},
+    kingHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    kingArrow: {fontSize: 22, color: '#F59E0B', fontWeight: 'bold'},
 
     missionCard: {
       marginHorizontal: 20,
@@ -1904,7 +1960,7 @@ const createStyles = (colors: ThemeColors) =>
     sessionContent: {
       paddingHorizontal: 20,
       paddingBottom: 20,
-      maxWidth: theme.layout.maxContentWidth,
+      maxWidth: contentMaxWidth,
       width: '100%',
       alignSelf: 'center',
     },
@@ -2319,7 +2375,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'center',
       alignItems: 'center',
       padding: 20,
-      maxWidth: theme.layout.maxContentWidth,
+      maxWidth: contentMaxWidth,
       width: '100%',
       alignSelf: 'center',
     },
